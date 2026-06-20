@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Palette */
+      --pure-white: #FFFFFF;
+      --soft-gray: #F2F3F5;
+      --pill-bg: #1d1d1f;
+      --pill-text: #FFFFFF;
+
+      /* Surfaces */
+      --page-bg: var(--soft-gray);
+      --sidebar-bg: var(--pure-white);
+      --sidebar-border: rgba(0, 0, 0, 0.06);
+      --surface-hover: rgba(0, 0, 0, 0.04);
+
+      /* Text */
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-tertiary: #aeaeb2;
+
+      /* Dimensions */
+      --sidebar-collapsed: 62px;
+      --sidebar-expanded: 240px;
+      --item-height: 36px;
+      --item-radius: 8px;
+
+      /* The magic curve — slow start, smooth coast, gentle land */
+      --ease-sidebar: cubic-bezier(0.4, 0, 0.2, 1);
+      --duration: 480ms;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      background: var(--page-bg);
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+    }
+
+    /* ═══════════════════════════════════════
+       SIDEBAR
+       ═══════════════════════════════════════ */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-collapsed);
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--sidebar-border);
+      display: flex;
+      flex-direction: column;
+      padding: 8px;
+      z-index: 100;
+      overflow: hidden;
+      will-change: width;
+      transition: width var(--duration) var(--ease-sidebar);
+    }
+
+    .sidebar.expanded {
+      width: var(--sidebar-expanded);
+    }
+
+    /* ─── Navigation ─── */
+    .nav {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 4px 0;
+    }
+
+    .nav::-webkit-scrollbar { width: 0; }
+
+    /* ─── Nav items ─── */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      height: var(--item-height);
+      padding: 0 12px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+      border-radius: var(--item-radius);
+      transition: color 200ms ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Highlight pill — per item, pure CSS crossfade */
+    .nav-item::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--item-radius);
+      opacity: 0;
+      transform: scale(0.94);
+      transition:
+        opacity 200ms ease,
+        transform 240ms var(--ease-sidebar),
+        background 200ms ease;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--surface-hover);
+    }
+
+    .nav-item:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-item:hover::before {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .nav-item:active::before {
+      opacity: 1;
+      transform: scale(0.97);
+      transition: transform 80ms ease, opacity 80ms ease;
+    }
+
+    /* Active — dark pill */
+    .nav-item.active {
+      color: var(--pill-text);
+      font-weight: 500;
+    }
+
+    .nav-item.active::before {
+      opacity: 1;
+      transform: scale(1);
+      background: var(--pill-bg);
+    }
+
+    .nav-item.active:hover::before {
+      opacity: 1;
+      background: #2c2c2e;
+    }
+
+    /* ─── Icon ─── */
+    .nav-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-icon svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .nav-item:active .nav-icon svg {
+      transform: scale(0.86);
+    }
+
+    /* ─── Label ─── */
+    .nav-label {
+      margin-left: 12px;
+      font-size: 13.5px;
+      font-weight: inherit;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateX(-8px);
+      transition:
+        opacity 200ms ease,
+        transform 300ms var(--ease-sidebar);
+      will-change: opacity, transform;
+    }
+
+    .sidebar.expanded .nav-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Staggered reveals */
+    .sidebar.expanded .nav-item:nth-child(1)  .nav-label { transition-delay: 40ms; }
+    .sidebar.expanded .nav-item:nth-child(2)  .nav-label { transition-delay: 60ms; }
+    .sidebar.expanded .nav-item:nth-child(3)  .nav-label { transition-delay: 80ms; }
+    .sidebar.expanded .nav-item:nth-child(4)  .nav-label { transition-delay: 100ms; }
+    .sidebar.expanded .nav-item:nth-child(5)  .nav-label { transition-delay: 120ms; }
+    .sidebar.expanded .nav-item:nth-child(6)  .nav-label { transition-delay: 140ms; }
+    .sidebar.expanded .nav-item:nth-child(7)  .nav-label { transition-delay: 160ms; }
+    .sidebar.expanded .nav-item:nth-child(8)  .nav-label { transition-delay: 180ms; }
+    .sidebar.expanded .nav-item:nth-child(9)  .nav-label { transition-delay: 200ms; }
+    .sidebar.expanded .nav-item:nth-child(10) .nav-label { transition-delay: 220ms; }
+    .sidebar.expanded .nav-item:nth-child(11) .nav-label { transition-delay: 240ms; }
+    .sidebar.expanded .nav-item:nth-child(12) .nav-label { transition-delay: 260ms; }
+    .sidebar.expanded .nav-item:nth-child(13) .nav-label { transition-delay: 280ms; }
+    .sidebar.expanded .nav-item:nth-child(14) .nav-label { transition-delay: 300ms; }
+    .sidebar.expanded .nav-item:nth-child(15) .nav-label { transition-delay: 320ms; }
+    .sidebar.expanded .nav-item:nth-child(16) .nav-label { transition-delay: 340ms; }
+
+    /* Collapse: all labels vanish together, no stagger */
+    .sidebar:not(.expanded) .nav-label {
+      transition-delay: 0ms !important;
+      transition:
+        opacity 120ms ease,
+        transform 120ms ease;
+    }
+
+    /* ─── Section header ─── */
+    .nav-section {
+      padding: 18px 12px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      white-space: nowrap;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateX(-6px);
+      transition:
+        opacity 180ms ease,
+        transform 260ms var(--ease-sidebar);
+    }
+
+    .sidebar.expanded .nav-section {
+      opacity: 1;
+      transform: translateX(0);
+      transition-delay: 30ms;
+    }
+
+    .sidebar:not(.expanded) .nav-section {
+      transition-delay: 0ms !important;
+      transition:
+        opacity 100ms ease,
+        transform 100ms ease;
+    }
+
+    /* ─── Main content ─── */
+    .main-content {
+      flex: 1;
+      margin-left: var(--sidebar-collapsed);
+      padding: 40px;
+      transition: margin-left var(--duration) var(--ease-sidebar);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sidebar.expanded ~ .main-content {
+      margin-left: var(--sidebar-expanded);
+    }
+
+    .content-placeholder {
+      text-align: center;
+    }
+
+    .content-placeholder h1 {
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .content-placeholder p {
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: var(--text-tertiary);
+    }
+
+    /* ─── Tasks Page ─── */
+    .page {
+      display: none;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .page.active { display: block; }
+
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .page-header h1 {
+      font-size: 28px; font-weight: 600; letter-spacing: -0.03em; color: var(--text-primary);
+    }
+    .page-header p {
+      font-size: 14px; color: var(--text-tertiary); margin-top: 4px;
+    }
+
+    .add-task-form {
+      display: flex; gap: 10px; margin-bottom: 28px;
+    }
+    .add-task-form input {
+      flex: 1; height: 44px; padding: 0 16px; border-radius: var(--item-radius);
+      border: 1px solid var(--sidebar-border); background: var(--sidebar-bg);
+      font-family: inherit; font-size: 14px; color: var(--text-primary);
+      outline: none; transition: border-color 200ms ease;
+    }
+    .add-task-form input::placeholder { color: var(--text-tertiary); }
+    .add-task-form input:focus { border-color: var(--pill-bg); }
+    .add-task-btn {
+      height: 44px; padding: 0 20px; border: none; border-radius: var(--item-radius);
+      background: var(--pill-bg); color: var(--pill-text);
+      font-family: inherit; font-size: 14px; font-weight: 500;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      transition: opacity 200ms ease;
+    }
+    .add-task-btn:hover { opacity: 0.85; }
+    .add-task-btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; }
+
+    .task-list { list-style: none; }
+    .task-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px; border-radius: var(--item-radius);
+      background: var(--sidebar-bg); border: 1px solid var(--sidebar-border);
+      margin-bottom: 6px; transition: all 200ms ease;
+      animation: taskIn 300ms var(--ease-sidebar);
+    }
+    .task-item:hover { border-color: rgba(0,0,0,0.1); }
+    @keyframes taskIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .task-check {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 1.5px solid var(--text-tertiary); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 200ms ease;
+    }
+    .task-check:hover { border-color: var(--pill-bg); }
+    .task-check.done {
+      background: var(--pill-bg); border-color: var(--pill-bg);
+    }
+    .task-check.done svg { opacity: 1; }
+    .task-check svg {
+      width: 10px; height: 10px; stroke: var(--pill-text); stroke-width: 2.5;
+      opacity: 0; transition: opacity 200ms ease;
+    }
+    .task-text {
+      flex: 1; font-size: 14px; color: var(--text-primary);
+      transition: color 200ms ease;
+    }
+    .task-item.done .task-text {
+      text-decoration: line-through; color: var(--text-tertiary);
+    }
+    .task-delete {
+      width: 24px; height: 24px; border: none; background: transparent;
+      cursor: pointer; color: var(--text-tertiary); border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 200ms ease; flex-shrink: 0;
+    }
+    .task-delete:hover { background: rgba(0,0,0,0.05); color: #c0392b; }
+    .task-delete svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.8; }
+    .task-empty {
+      text-align: center; padding: 48px 0; color: var(--text-tertiary); font-size: 14px;
+    }
+
+    /* ─── Tooltip ─── */
+    .nav-tooltip {
+      position: fixed;
+      left: calc(var(--sidebar-collapsed) + 10px);
+      padding: 5px 11px;
+      background: var(--pill-bg);
+      border-radius: 7px;
+      color: var(--pill-text);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(-4px) translateY(-50%);
+      transition:
+        opacity 140ms ease,
+        transform 140ms ease;
+      z-index: 200;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
+    }
+
+    .nav-tooltip.visible {
+      opacity: 1;
+      transform: translateX(0) translateY(-50%);
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="sidebar" id="sidebar">
+    <div class="nav" id="nav">
+
+      <div class="nav-section">Overview</div>
+
+      <a class="nav-item active" data-label="Dashboard">
+        <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a class="nav-item" data-label="Analytics">
+        <span class="nav-icon"><i data-lucide="bar-chart-3"></i></span>
+        <span class="nav-label">Analytics</span>
+      </a>
+
+      <div class="nav-section">Life</div>
+
+      <a class="nav-item" data-label="Habit Tracker">
+        <span class="nav-icon"><i data-lucide="square-check-big"></i></span>
+        <span class="nav-label">Habit Tracker</span>
+      </a>
+      <a class="nav-item" data-label="Fitness">
+        <span class="nav-icon"><i data-lucide="heart"></i></span>
+        <span class="nav-label">Fitness</span>
+      </a>
+      <a class="nav-item" data-label="Finance">
+        <span class="nav-icon"><i data-lucide="wallet"></i></span>
+        <span class="nav-label">Finance</span>
+      </a>
+      <a class="nav-item" data-label="Goals">
+        <span class="nav-icon"><i data-lucide="flag"></i></span>
+        <span class="nav-label">Goals</span>
+      </a>
+
+      <div class="nav-section">Productivity</div>
+
+      <a class="nav-item" data-label="Tasks">
+        <span class="nav-icon"><i data-lucide="clipboard-list"></i></span>
+        <span class="nav-label">Tasks</span>
+      </a>
+      <a class="nav-item" data-label="Calendar">
+        <span class="nav-icon"><i data-lucide="calendar"></i></span>
+        <span class="nav-label">Calendar</span>
+      </a>
+      <a class="nav-item" data-label="Focus Mode">
+        <span class="nav-icon"><i data-lucide="crosshair"></i></span>
+        <span class="nav-label">Focus Mode</span>
+      </a>
+
+      <div class="nav-section">Notes</div>
+
+      <a class="nav-item" data-label="Journal">
+        <span class="nav-icon"><i data-lucide="book-open"></i></span>
+        <span class="nav-label">Journal</span>
+      </a>
+      <a class="nav-item" data-label="Notes">
+        <span class="nav-icon"><i data-lucide="file-text"></i></span>
+        <span class="nav-label">Notes</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Tooltip -->
+  <div class="nav-tooltip" id="navTooltip"></div>
+
+  <!-- Main content -->
+  <div class="main-content">
+    <div class="content-placeholder page active" id="page-dashboard">
+      <h1>Dashboard</h1>
+      <p>Your LifeOS overview</p>
+    </div>
+
+    <!-- Tasks Page -->
+    <div class="page" id="page-tasks">
+      <div class="page-header">
+        <div>
+          <h1>Tasks</h1>
+          <p>Manage your to-dos</p>
+        </div>
+      </div>
+
+      <form class="add-task-form" id="addTaskForm">
+        <input type="text" id="taskInput" placeholder="What needs to be done?" autocomplete="off" required>
+        <button type="submit" class="add-task-btn">
+          <i data-lucide="plus"></i> Add Task
+        </button>
+      </form>
+
+      <ul class="task-list" id="taskList">
+        <li class="task-empty" id="taskEmpty">No tasks yet. Add one above.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    lucide.createIcons({ attrs: { width: 18, height: 18, 'stroke-width': 1.7 } });
+
+    const sidebar = document.getElementById('sidebar');
+    const tooltip = document.getElementById('navTooltip');
+    const navItems = document.querySelectorAll('.nav-item');
+
+    // ─── Hover to expand / collapse ───
+    let expandTimeout, collapseTimeout;
+
+    sidebar.addEventListener('mouseenter', () => {
+      clearTimeout(collapseTimeout);
+      expandTimeout = setTimeout(() => {
+        sidebar.classList.add('expanded');
+        tooltip.classList.remove('visible');
+      }, 80);
+    });
+
+    sidebar.addEventListener('mouseleave', () => {
+      clearTimeout(expandTimeout);
+      collapseTimeout = setTimeout(() => {
+        sidebar.classList.remove('expanded');
+      }, 200);
+    });
+
+    // ─── Page routing ───
+    const pageMap = {
+      'Dashboard': 'page-dashboard',
+      'Tasks': 'page-tasks'
+    };
+
+    navItems.forEach(item => {
+      item.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (this.classList.contains('active')) return;
+        navItems.forEach(n => n.classList.remove('active'));
+        this.classList.add('active');
+
+        const label = this.getAttribute('data-label');
+        const pageId = pageMap[label];
+        if (pageId) {
+          document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+          const page = document.getElementById(pageId);
+          if (page) page.classList.add('active');
+        }
+      });
+    });
+
+    // ─── Tooltips when collapsed ───
+    navItems.forEach(item => {
+      item.addEventListener('mouseenter', function () {
+        if (sidebar.classList.contains('expanded')) return;
+        const label = this.getAttribute('data-label');
+        if (!label) return;
+
+        const rect = this.getBoundingClientRect();
+        tooltip.textContent = label;
+        tooltip.style.top = `${rect.top + rect.height / 2}px`;
+
+        requestAnimationFrame(() => {
+          tooltip.classList.add('visible');
+        });
+      });
+
+      item.addEventListener('mouseleave', function () {
+        tooltip.classList.remove('visible');
+      });
+    });
+
+    // ─── Keyboard shortcut ───
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '[' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        sidebar.classList.toggle('expanded');
+      }
+    });
+
+    // ─── Tasks ───
+    const taskForm = document.getElementById('addTaskForm');
+    const taskInput = document.getElementById('taskInput');
+    const taskList = document.getElementById('taskList');
+    const taskEmpty = document.getElementById('taskEmpty');
+
+    function loadTasks() {
+      const tasks = JSON.parse(localStorage.getItem('lifeos_tasks') || '[]');
+      taskList.innerHTML = '';
+      if (tasks.length === 0) {
+        taskList.appendChild(taskEmpty);
+        return;
+      }
+      tasks.forEach((text, idx) => addTaskDOM(text, idx, false));
+    }
+
+    function saveTasks() {
+      const items = taskList.querySelectorAll('.task-item');
+      const tasks = Array.from(items).map(li => ({
+        text: li.querySelector('.task-text').textContent,
+        done: li.classList.contains('done')
+      }));
+      localStorage.setItem('lifeos_tasks', JSON.stringify(tasks));
+    }
+
+    function addTaskDOM(text, idx, animate) {
+      const empty = taskList.querySelector('.task-empty');
+      if (empty) empty.remove();
+
+      const li = document.createElement('li');
+      li.className = 'task-item';
+      if (animate === false) li.style.animation = 'none';
+
+      li.innerHTML =
+        '<div class="task-check"><i data-lucide="check"></i></div>' +
+        '<span class="task-text">' + escapeHTML(text) + '</span>' +
+        '<button class="task-delete" aria-label="Delete task"><i data-lucide="trash-2"></i></button>';
+
+      const check = li.querySelector('.task-check');
+      const del = li.querySelector('.task-delete');
+
+      check.addEventListener('click', function () {
+        li.classList.toggle('done');
+        this.classList.toggle('done');
+        saveTasks();
+      });
+
+      del.addEventListener('click', function (e) {
+        e.stopPropagation();
+        li.style.opacity = '0';
+        li.style.transform = 'translateX(20px)';
+        setTimeout(() => {
+          li.remove();
+          saveTasks();
+          if (!taskList.querySelector('.task-item')) {
+            taskList.appendChild(taskEmpty);
+          }
+        }, 200);
+      });
+
+      if (idx !== undefined && !animate) {
+        const tasksData = JSON.parse(localStorage.getItem('lifeos_tasks') || '[]');
+        if (tasksData[idx] && tasksData[idx].done) {
+          li.classList.add('done');
+          check.classList.add('done');
+        }
+      }
+
+      taskList.appendChild(li);
+      lucide.createIcons({ attrs: { width: 14, height: 14, 'stroke-width': 2 } });
+    }
+
+    function escapeHTML(str) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(str));
+      return div.innerHTML;
+    }
+
+    taskForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = taskInput.value.trim();
+      if (!text) return;
+      taskInput.value = '';
+      taskInput.focus();
+      addTaskDOM(text);
+      saveTasks();
+    });
+
+    loadTasks();
+  </script>
+
+</body>
+</html>
