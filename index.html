@@ -46,6 +46,20 @@
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       display: flex;
+      position: relative;
+    }
+
+    /* Mountain video background — full screen, subtle blur */
+    #bgVideo {
+      position: fixed;
+      top: 50%; left: 50%;
+      min-width: 100%; min-height: 100%;
+      width: auto; height: auto;
+      transform: translate(-50%, -50%);
+      filter: brightness(0.7) blur(4px);
+      pointer-events: none;
+      z-index: 0;
+      object-fit: cover;
     }
 
     /* ═══════════════════════════════════════
@@ -291,14 +305,14 @@
     .page {
       display: none;
       width: 100%;
-      max-width: 680px;
+      max-width: 960px;
       margin: 0 auto;
     }
     .page.active { display: block; }
 
     .page-header {
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 32px;
+      margin-bottom: 24px;
     }
     .page-header h1 {
       font-size: 28px; font-weight: 600; letter-spacing: -0.03em; color: var(--text-primary);
@@ -308,7 +322,7 @@
     }
 
     .add-task-form {
-      display: flex; gap: 10px; margin-bottom: 28px;
+      display: flex; gap: 10px; margin-bottom: 24px;
     }
     .add-task-form input {
       flex: 1; height: 44px; padding: 0 16px; border-radius: var(--item-radius);
@@ -328,51 +342,102 @@
     .add-task-btn:hover { opacity: 0.85; }
     .add-task-btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; }
 
-    .task-list { list-style: none; }
-    .task-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 14px 16px; border-radius: var(--item-radius);
-      background: var(--sidebar-bg); border: 1px solid var(--sidebar-border);
-      margin-bottom: 6px; transition: all 200ms ease;
-      animation: taskIn 300ms var(--ease-sidebar);
+    /* ─── Kanban Board ─── */
+    .kanban-board {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      min-height: 400px;
     }
-    .task-item:hover { border-color: rgba(0,0,0,0.1); }
+    .kanban-col {
+      background: var(--sidebar-bg);
+      border: 1px solid var(--sidebar-border);
+      border-radius: var(--item-radius);
+      display: flex;
+      flex-direction: column;
+      min-height: 200px;
+    }
+    .kanban-col-header {
+      padding: 14px 16px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      border-bottom: 1px solid var(--sidebar-border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .kanban-col-count {
+      font-size: 11px;
+      background: var(--soft-gray);
+      color: var(--text-secondary);
+      padding: 1px 8px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+    .kanban-col-body {
+      flex: 1;
+      padding: 8px;
+      min-height: 120px;
+    }
+    .kanban-col-body.drag-over {
+      background: rgba(0,0,0,0.03);
+      border-radius: 6px;
+    }
+
+    .kanban-card {
+      padding: 12px 14px;
+      background: var(--pure-white);
+      border: 1px solid var(--sidebar-border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: grab;
+      font-size: 13px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: box-shadow 150ms ease, opacity 200ms ease;
+      animation: taskIn 250ms var(--ease-sidebar);
+      user-select: none;
+    }
+    .kanban-card:hover {
+      box-shadow: none;
+    }
+    .kanban-card.dragging {
+      opacity: 0.4;
+      cursor: grabbing;
+    }
+    .kanban-card.done .card-text {
+      text-decoration: line-through;
+      color: var(--text-tertiary);
+    }
+    .kanban-card .card-text {
+      flex: 1;
+    }
+    .kanban-card .card-del {
+      width: 20px; height: 20px;
+      border: none; background: transparent;
+      cursor: pointer; color: var(--text-tertiary);
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all 150ms ease;
+      opacity: 0;
+    }
+    .kanban-card:hover .card-del { opacity: 1; }
+    .kanban-card .card-del:hover { background: rgba(0,0,0,0.05); color: #c0392b; }
+    .kanban-card .card-del svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 1.8; }
+
     @keyframes taskIn {
-      from { opacity: 0; transform: translateY(-8px); }
+      from { opacity: 0; transform: translateY(-6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .task-check {
-      width: 18px; height: 18px; border-radius: 50%;
-      border: 1.5px solid var(--text-tertiary); flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: all 200ms ease;
-    }
-    .task-check:hover { border-color: var(--pill-bg); }
-    .task-check.done {
-      background: var(--pill-bg); border-color: var(--pill-bg);
-    }
-    .task-check.done svg { opacity: 1; }
-    .task-check svg {
-      width: 10px; height: 10px; stroke: var(--pill-text); stroke-width: 2.5;
-      opacity: 0; transition: opacity 200ms ease;
-    }
-    .task-text {
-      flex: 1; font-size: 14px; color: var(--text-primary);
-      transition: color 200ms ease;
-    }
-    .task-item.done .task-text {
-      text-decoration: line-through; color: var(--text-tertiary);
-    }
-    .task-delete {
-      width: 24px; height: 24px; border: none; background: transparent;
-      cursor: pointer; color: var(--text-tertiary); border-radius: 4px;
-      display: flex; align-items: center; justify-content: center;
-      transition: all 200ms ease; flex-shrink: 0;
-    }
-    .task-delete:hover { background: rgba(0,0,0,0.05); color: #c0392b; }
-    .task-delete svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.8; }
+
     .task-empty {
-      text-align: center; padding: 48px 0; color: var(--text-tertiary); font-size: 14px;
+      text-align: center; padding: 32px 0; color: var(--text-tertiary); font-size: 13px;
     }
 
     /* ─── Tooltip ─── */
@@ -403,6 +468,11 @@
   </style>
 </head>
 <body>
+
+  <!-- Background video -->
+  <video id="bgVideo" autoplay muted loop playsinline>
+    <source src="/background.mp4" type="video/mp4">
+  </video>
 
   <nav class="sidebar" id="sidebar">
     <div class="nav" id="nav">
@@ -480,20 +550,40 @@
       <div class="page-header">
         <div>
           <h1>Tasks</h1>
-          <p>Manage your to-dos</p>
+          <p>Drag cards between columns to update status</p>
         </div>
       </div>
 
       <form class="add-task-form" id="addTaskForm">
-        <input type="text" id="taskInput" placeholder="What needs to be done?" autocomplete="off" required>
+        <input type="text" id="taskInput" placeholder="What needs to be done? (appears in Inbox)" autocomplete="off" required>
         <button type="submit" class="add-task-btn">
           <i data-lucide="plus"></i> Add Task
         </button>
       </form>
 
-      <ul class="task-list" id="taskList">
-        <li class="task-empty" id="taskEmpty">No tasks yet. Add one above.</li>
-      </ul>
+      <div class="kanban-board" id="kanbanBoard">
+        <div class="kanban-col" data-status="inbox">
+          <div class="kanban-col-header">
+            <i data-lucide="inbox" style="width:14px;height:14px;stroke-width:1.8"></i> Inbox
+            <span class="kanban-col-count" id="count-inbox">0</span>
+          </div>
+          <div class="kanban-col-body" id="col-inbox"></div>
+        </div>
+        <div class="kanban-col" data-status="active">
+          <div class="kanban-col-header">
+            <i data-lucide="activity" style="width:14px;height:14px;stroke-width:1.8"></i> Active
+            <span class="kanban-col-count" id="count-active">0</span>
+          </div>
+          <div class="kanban-col-body" id="col-active"></div>
+        </div>
+        <div class="kanban-col" data-status="done">
+          <div class="kanban-col-header">
+            <i data-lucide="check-circle" style="width:14px;height:14px;stroke-width:1.8"></i> Done
+            <span class="kanban-col-count" id="count-done">0</span>
+          </div>
+          <div class="kanban-col-body" id="col-done"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -523,26 +613,35 @@
       }, 200);
     });
 
-    // ─── Page routing ───
+    // ─── Page routing with persistence ───
     const pageMap = {
       'Dashboard': 'page-dashboard',
       'Tasks': 'page-tasks'
     };
 
+    function switchPage(label) {
+      const pageId = pageMap[label];
+      if (!pageId) return;
+      navItems.forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const navItem = Array.from(navItems).find(n => n.getAttribute('data-label') === label);
+      if (navItem) navItem.classList.add('active');
+      const page = document.getElementById(pageId);
+      if (page) page.classList.add('active');
+      try { localStorage.setItem('lifeos_active_tab', label); } catch (_) {}
+    }
+
+    // Restore last active tab on load
+    const savedTab = (function(){ try { return localStorage.getItem('lifeos_active_tab'); } catch(_) { return null; } })();
+    if (savedTab && pageMap[savedTab]) {
+      switchPage(savedTab);
+    }
+
     navItems.forEach(item => {
       item.addEventListener('click', function (e) {
         e.preventDefault();
         if (this.classList.contains('active')) return;
-        navItems.forEach(n => n.classList.remove('active'));
-        this.classList.add('active');
-
-        const label = this.getAttribute('data-label');
-        const pageId = pageMap[label];
-        if (pageId) {
-          document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-          const page = document.getElementById(pageId);
-          if (page) page.classList.add('active');
-        }
+        switchPage(this.getAttribute('data-label'));
       });
     });
 
@@ -575,77 +674,19 @@
       }
     });
 
-    // ─── Tasks ───
+    // ─── Tasks Kanban (API-backed) ───
     const taskForm = document.getElementById('addTaskForm');
     const taskInput = document.getElementById('taskInput');
-    const taskList = document.getElementById('taskList');
-    const taskEmpty = document.getElementById('taskEmpty');
-
-    function loadTasks() {
-      const tasks = JSON.parse(localStorage.getItem('lifeos_tasks') || '[]');
-      taskList.innerHTML = '';
-      if (tasks.length === 0) {
-        taskList.appendChild(taskEmpty);
-        return;
-      }
-      tasks.forEach((text, idx) => addTaskDOM(text, idx, false));
-    }
-
-    function saveTasks() {
-      const items = taskList.querySelectorAll('.task-item');
-      const tasks = Array.from(items).map(li => ({
-        text: li.querySelector('.task-text').textContent,
-        done: li.classList.contains('done')
-      }));
-      localStorage.setItem('lifeos_tasks', JSON.stringify(tasks));
-    }
-
-    function addTaskDOM(text, idx, animate) {
-      const empty = taskList.querySelector('.task-empty');
-      if (empty) empty.remove();
-
-      const li = document.createElement('li');
-      li.className = 'task-item';
-      if (animate === false) li.style.animation = 'none';
-
-      li.innerHTML =
-        '<div class="task-check"><i data-lucide="check"></i></div>' +
-        '<span class="task-text">' + escapeHTML(text) + '</span>' +
-        '<button class="task-delete" aria-label="Delete task"><i data-lucide="trash-2"></i></button>';
-
-      const check = li.querySelector('.task-check');
-      const del = li.querySelector('.task-delete');
-
-      check.addEventListener('click', function () {
-        li.classList.toggle('done');
-        this.classList.toggle('done');
-        saveTasks();
-      });
-
-      del.addEventListener('click', function (e) {
-        e.stopPropagation();
-        li.style.opacity = '0';
-        li.style.transform = 'translateX(20px)';
-        setTimeout(() => {
-          li.remove();
-          saveTasks();
-          if (!taskList.querySelector('.task-item')) {
-            taskList.appendChild(taskEmpty);
-          }
-        }, 200);
-      });
-
-      if (idx !== undefined && !animate) {
-        const tasksData = JSON.parse(localStorage.getItem('lifeos_tasks') || '[]');
-        if (tasksData[idx] && tasksData[idx].done) {
-          li.classList.add('done');
-          check.classList.add('done');
-        }
-      }
-
-      taskList.appendChild(li);
-      lucide.createIcons({ attrs: { width: 14, height: 14, 'stroke-width': 2 } });
-    }
+    const columns = {
+      inbox: document.getElementById('col-inbox'),
+      active: document.getElementById('col-active'),
+      done: document.getElementById('col-done')
+    };
+    const counts = {
+      inbox: document.getElementById('count-inbox'),
+      active: document.getElementById('count-active'),
+      done: document.getElementById('count-done')
+    };
 
     function escapeHTML(str) {
       var div = document.createElement('div');
@@ -653,17 +694,205 @@
       return div.innerHTML;
     }
 
-    taskForm.addEventListener('submit', function (e) {
+    function statusCol(status) {
+      if (status === 'done') return 'done';
+      if (status === 'active') return 'active';
+      return 'inbox';
+    }
+
+    function addCard(task, animate) {
+      const col = columns[statusCol(task.status)] || columns.inbox;
+      const empty = col.querySelector('.task-empty');
+      if (empty) empty.remove();
+
+      const div = document.createElement('div');
+      div.className = 'kanban-card' + (task.completed ? ' done' : '');
+      div.draggable = true;
+      div.dataset.id = task.id;
+      if (animate === false) div.style.animation = 'none';
+
+      div.innerHTML =
+        '<span class="card-text">' + escapeHTML(task.title) + '</span>' +
+        '<button class="card-del" aria-label="Delete"><i data-lucide="x"></i></button>';
+
+      // Drag events
+      div.addEventListener('dragstart', function(e) {
+        e.dataTransfer.setData('text/plain', task.id);
+        e.dataTransfer.effectAllowed = 'move';
+        setTimeout(() => this.classList.add('dragging'), 0);
+      });
+      div.addEventListener('dragend', function() {
+        this.classList.remove('dragging');
+        document.querySelectorAll('.kanban-col-body').forEach(b => b.classList.remove('drag-over'));
+      });
+
+      // Delete
+      div.querySelector('.card-del').addEventListener('click', function(e) {
+        e.stopPropagation();
+        div.style.opacity = '0';
+        div.style.transform = 'scale(0.95)';
+        setTimeout(async () => {
+          try { await fetch('/api/tasks/' + task.id, { method: 'DELETE' }); } catch (_) {}
+          div.remove();
+          updateCounts();
+          checkEmpties();
+        }, 150);
+      });
+
+      col.appendChild(div);
+      lucide.createIcons({ attrs: { width: 13, height: 13, 'stroke-width': 2 } });
+      updateCounts();
+    }
+
+    function updateCounts() {
+      Object.keys(columns).forEach(k => {
+        const cards = columns[k].querySelectorAll('.kanban-card');
+        counts[k].textContent = cards.length;
+      });
+    }
+
+    function checkEmpties() {
+      Object.keys(columns).forEach(k => {
+        if (!columns[k].querySelector('.kanban-card')) {
+          if (!columns[k].querySelector('.task-empty')) {
+            var e = document.createElement('div');
+            e.className = 'task-empty';
+            e.textContent = 'No tasks';
+            columns[k].appendChild(e);
+          }
+        }
+      });
+    }
+
+    async function loadTasks() {
+      try {
+        const res = await fetch('/api/tasks');
+        const tasks = await res.json();
+        Object.values(columns).forEach(c => c.innerHTML = '');
+        tasks.forEach(t => addCard(t, false));
+        checkEmpties();
+        updateCounts();
+      } catch (e) {
+        Object.values(columns).forEach(c => c.innerHTML = '<div class="task-empty">Could not load tasks.</div>');
+      }
+    }
+
+    taskForm.addEventListener('submit', async function(e) {
       e.preventDefault();
       var text = taskInput.value.trim();
       if (!text) return;
       taskInput.value = '';
       taskInput.focus();
-      addTaskDOM(text);
-      saveTasks();
+      try {
+        const res = await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: text })
+        });
+        const task = await res.json();
+        addCard(task);
+      } catch (e) {
+        taskInput.value = text;
+      }
     });
 
+    // ─── Drop zone setup ───
+    Object.keys(columns).forEach(status => {
+      const col = columns[status];
+      col.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        this.classList.add('drag-over');
+      });
+      col.addEventListener('dragleave', function() {
+        this.classList.remove('drag-over');
+      });
+      col.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('drag-over');
+        const id = e.dataTransfer.getData('text/plain');
+        if (!id) return;
+        const card = document.querySelector('.kanban-card[data-id="' + id + '"]');
+        if (!card) return;
+
+        // Remove empty placeholder immediately
+        const empty = this.querySelector('.task-empty');
+        if (empty) empty.remove();
+
+        // Place card at the drop position
+        const afterElement = getDragAfterElement(this, e.clientY);
+        if (afterElement) {
+          this.insertBefore(card, afterElement);
+        } else {
+          this.appendChild(card);
+        }
+
+        updateCounts();
+        checkEmpties();
+
+        // Save to API
+        fetch('/api/tasks/' + id + '/move', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: status })
+        }).catch(function() {});
+      });
+    });
+
+    function getDragAfterElement(container, y) {
+      const draggableElements = [...container.querySelectorAll('.kanban-card:not(.dragging)')];
+      return draggableElements.reduce(function(closest, child) {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+          return { offset: offset, element: child };
+        }
+        return closest;
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
     loadTasks();
+
+    // Auto-refresh
+    setInterval(async function() {
+      const tasksPage = document.getElementById('page-tasks');
+      if (!tasksPage.classList.contains('active')) return;
+      try {
+        const res = await fetch('/api/tasks');
+        const tasks = await res.json();
+        const serverMap = {};
+        tasks.forEach(t => { serverMap[t.id] = t; });
+
+        // Remove cards no longer on server
+        document.querySelectorAll('.kanban-card').forEach(c => {
+          if (!serverMap[c.dataset.id]) c.remove();
+        });
+
+        // Add new cards
+        tasks.forEach(t => {
+          if (!document.querySelector('.kanban-card[data-id="' + t.id + '"]')) {
+            addCard(t);
+          }
+        });
+
+        // Sync completed state
+        tasks.forEach(t => {
+          const card = document.querySelector('.kanban-card[data-id="' + t.id + '"]');
+          if (card) {
+            card.classList.toggle('done', t.completed);
+            // Move to correct column if status changed externally
+            const targetCol = columns[statusCol(t.status)] || columns.inbox;
+            const currentCol = card.parentElement;
+            if (currentCol && currentCol.id !== targetCol.id) {
+              targetCol.appendChild(card);
+            }
+          }
+        });
+
+        updateCounts();
+        checkEmpties();
+      } catch (_) {}
+    }, 5000);
   </script>
 
 </body>
