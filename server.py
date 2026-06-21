@@ -100,6 +100,10 @@ class LifeOSHandler(BaseHTTPRequestHandler):
             task = {
                 "id": str(uuid.uuid4()),
                 "title": data["title"].strip(),
+                "description": data.get("description", ""),
+                "category": data.get("category", ""),
+                "priority": data.get("priority", "none"),
+                "due_date": data.get("due_date", ""),
                 "completed": False,
                 "status": data.get("status", "inbox"),
                 "created_at": ts,
@@ -136,6 +140,8 @@ class LifeOSHandler(BaseHTTPRequestHandler):
                     t["status"] = new_status
                     if new_status == "done":
                         t["completed"] = True
+                    else:
+                        t["completed"] = False
                     t["updated_at"] = now()
                     save_tasks(tasks)
                     json_response(self, t)
@@ -157,6 +163,14 @@ class LifeOSHandler(BaseHTTPRequestHandler):
                 if t["id"] == info["id"]:
                     if "title" in data:
                         t["title"] = data["title"].strip()
+                    if "description" in data:
+                        t["description"] = data["description"]
+                    if "category" in data:
+                        t["category"] = data["category"]
+                    if "priority" in data:
+                        t["priority"] = data["priority"]
+                    if "due_date" in data:
+                        t["due_date"] = data["due_date"]
                     if "completed" in data:
                         t["completed"] = bool(data["completed"])
                     t["updated_at"] = now()
